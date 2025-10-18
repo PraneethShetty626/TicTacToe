@@ -2,7 +2,6 @@ package pkg
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"sync"
@@ -48,8 +47,6 @@ func (s *Server) HandleMatchmake(w http.ResponseWriter, r *http.Request) {
 	} else {
 		res = GenericResponse{Status: "queued", QueuePos: pos}
 	}
-
-	fmt.Println(res)
 
 	json.NewEncoder(w).Encode(res)
 }

@@ -29,6 +29,8 @@ class TicTacToeGame {
     this.matchmakeBtn = document.getElementById("matchmake-btn");
     this.createGameBtn = document.getElementById("create-game-btn");
     this.leaderboardBtn = document.getElementById("leaderboard-btn");
+    this.joinGameIDInput = document.getElementById("join-game-id");
+    this.joinGameBtn = document.getElementById("join-game-btn");
 
     // Matchmaking elements
     this.queueStatus = document.getElementById("queue-status");
@@ -48,6 +50,7 @@ class TicTacToeGame {
     this.backFromLeaderboardBtn = document.getElementById(
       "back-from-leaderboard"
     );
+    this.playAgainBtn = document.getElementById("play-again-btn");
 
     // Status elements
     this.statusIndicator = document.getElementById("status-indicator");
@@ -56,9 +59,6 @@ class TicTacToeGame {
 
     // Board cells
     this.cells = document.querySelectorAll(".cell");
-
-    this.joinGameIDInput = document.getElementById("join-game-id");
-    this.joinGameBtn = document.getElementById("join-game-btn");
   }
 
   attachEventListeners() {
@@ -68,6 +68,7 @@ class TicTacToeGame {
       this.createPrivateGame()
     );
     this.leaderboardBtn.addEventListener("click", () => this.showLeaderboard());
+    this.joinGameBtn.addEventListener("click", () => this.joinGame());
 
     // Matchmaking screen
     this.cancelMatchmakeBtn.addEventListener("click", () =>
@@ -82,20 +83,27 @@ class TicTacToeGame {
     this.backFromLeaderboardBtn.addEventListener("click", () =>
       this.backToMenu()
     );
+    if (this.playAgainBtn) {
+      this.playAgainBtn.addEventListener("click", () => this.backToMenu());
+    }
 
     // Board clicks
     this.cells.forEach((cell, index) => {
       cell.addEventListener("click", () => this.makeMove(index));
     });
 
-    // Enter key on name input
+    // Enter key handlers
     this.playerNameInput.addEventListener("keypress", (e) => {
       if (e.key === "Enter") {
         this.startMatchmaking();
       }
     });
 
-    this.joinGameBtn.addEventListener("click", () => this.joinGame());
+    this.joinGameIDInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        this.joinGame();
+      }
+    });
   }
 
   showScreen(screenName) {
@@ -197,6 +205,11 @@ class TicTacToeGame {
 
       this.renderLeaderboard(leaderboard);
       this.showScreen("leaderboard");
+
+      // Hide play again button when accessing leaderboard from menu
+      if (this.playAgainBtn) {
+        this.playAgainBtn.style.display = "none";
+      }
     } catch (error) {
       this.showToast("Failed to load leaderboard", "error");
       console.error("Leaderboard error:", error);
@@ -245,45 +258,65 @@ class TicTacToeGame {
     }
   }
 
+  async showLeaderboardAfterGame() {
+    try {
+      const response = await fetch("/api/v1/leaderboard");
+      const leaderboard = await response.json();
+
+      this.renderLeaderboard(leaderboard);
+      this.showScreen("leaderboard");
+
+      // Show play again button in leaderboard
+      if (this.playAgainBtn) {
+        this.playAgainBtn.style.display = "block";
+      }
+
+      this.showToast("Game finished! Check the leaderboard", "success");
+    } catch (error) {
+      this.showToast("Failed to load leaderboard", "error");
+      console.error("Leaderboard error:", error);
+    }
+  }
+
   renderLeaderboard(leaderboard) {
     if (!leaderboard || leaderboard.length === 0) {
-      this.leaderboardList.innerHTML =
-        '<p style="text-align: center; color: #666;">No games played yet</p>';
+      this.leaderboardList.innerHTML = `
+        <div style="text-align: center; color: rgba(255,255,255,0.8); padding: 40px 20px;">
+          <div style="font-size: 3rem; margin-bottom: 16px;">🎮</div>
+          <p style="font-size: 1.1rem; margin-bottom: 8px;">No games played yet</p>
+          <p style="font-size: 0.9rem; opacity: 0.7;">Be the first to play!</p>
+        </div>
+      `;
       return;
     }
 
-    // Sort by score
+    // Sort by score (descending)
     leaderboard.sort((a, b) => b.score - a.score);
 
     this.leaderboardList.innerHTML = leaderboard
-      .map(
-        (player, index) => `
-            <div class="leaderboard-item">
-                <div class="player-info">
-                    <span class="rank">${index + 1}</span>
-                    <span class="name">${player.name}</span>
-                </div>
-                <div class="stats">
-                    <div class="stat">
-                        <span class="stat-value">${player.wins}</span>
-                        <span class="stat-label">Wins</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-value">${player.losses}</span>
-                        <span class="stat-label">Losses</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-value">${player.draws}</span>
-                        <span class="stat-label">Draws</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-value">${player.score}</span>
-                        <span class="stat-label">Score</span>
-                    </div>
-                </div>
+      .map((player, index) => {
+        const totalGames = player.wins + player.losses + player.draws;
+        const winRate =
+          totalGames > 0 ? Math.round((player.wins / totalGames) * 100) : 0;
+
+        let rankIcon = "👤";
+        if (index === 0) rankIcon = "🥇";
+        else if (index === 1) rankIcon = "🥈";
+        else if (index === 2) rankIcon = "🥉";
+
+        return `
+          <div class="leaderboard-item">
+            <span class="rank">${rankIcon} #${index + 1}</span>
+            <div class="player-info">
+              <div class="player-name-lb">${player.name}</div>
+              <div class="player-stats">${player.wins}W • ${player.losses}L • ${
+          player.draws
+        }D • ${winRate}% WR</div>
             </div>
-        `
-      )
+            <div class="score">${player.score}</div>
+          </div>
+        `;
+      })
       .join("");
   }
 
@@ -353,7 +386,7 @@ class TicTacToeGame {
     const playerO = this.gameState.players?.O;
 
     if (playerX) {
-      this.playerXCard.querySelector(".name").textContent = playerX.name;
+      this.playerXCard.querySelector(".player-name").textContent = playerX.name;
       if (this.gameState.next === "X" && this.gameState.status === "playing") {
         this.playerXCard.classList.add("active");
       } else {
@@ -362,7 +395,7 @@ class TicTacToeGame {
     }
 
     if (playerO) {
-      this.playerOCard.querySelector(".name").textContent = playerO.name;
+      this.playerOCard.querySelector(".player-name").textContent = playerO.name;
       if (this.gameState.next === "O" && this.gameState.status === "playing") {
         this.playerOCard.classList.add("active");
       } else {
@@ -373,24 +406,29 @@ class TicTacToeGame {
     // Update turn indicator
     if (this.gameState.status === "finished") {
       if (this.gameState.winner === "draw") {
-        this.turnIndicator.textContent = "It's a draw!";
+        this.turnIndicator.textContent = "🤝 It's a draw!";
       } else {
         const winnerName =
           this.gameState.players?.[this.gameState.winner]?.name ||
           this.gameState.winner;
-        this.turnIndicator.textContent = `${winnerName} wins!`;
+        this.turnIndicator.textContent = `🎉 ${winnerName} wins!`;
       }
+
+      // Show leaderboard after game finishes with a delay
+      setTimeout(() => {
+        this.showLeaderboardAfterGame();
+      }, 3000);
     } else if (this.gameState.status === "playing") {
       if (this.gameState.next === this.playerRole) {
-        this.turnIndicator.textContent = "Your turn";
+        this.turnIndicator.textContent = "🎯 Your turn";
       } else {
         const nextPlayerName =
           this.gameState.players?.[this.gameState.next]?.name ||
           `Player ${this.gameState.next}`;
-        this.turnIndicator.textContent = `${nextPlayerName}'s turn`;
+        this.turnIndicator.textContent = `⏳ ${nextPlayerName}'s turn`;
       }
     } else {
-      this.turnIndicator.textContent = "Waiting for opponent...";
+      this.turnIndicator.textContent = "⏳ Waiting for opponent...";
     }
 
     // Update board
