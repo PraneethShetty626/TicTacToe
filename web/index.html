@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tic-Tac-Toe Multiplayer</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="status-bar">
+        <div id="status-indicator" class="status-dot"></div>
+        <span id="status-text">Disconnected</span>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- 🧍 Setup Screen -->
+    <div id="setup-screen" class="screen active">
+        <h1>Tic-Tac-Toe</h1>
+        <input id="player-name" type="text" placeholder="Enter your name" maxlength="20" />
+        <button id="matchmake-btn">Find Match</button>
+        <button id="create-game-btn">Create Private Game</button>
+        
+        <!-- 👇 New Join Game Section -->
+        <input id="join-game-id" type="text" placeholder="Enter Game ID" maxlength="30" />
+        <button id="join-game-btn">Join Game</button>
+        
+        <button id="leaderboard-btn">View Leaderboard</button>
+    </div>
+
+    <!-- 🔍 Matchmaking Screen -->
+    <div id="matchmaking-screen" class="screen">
+        <h2>Finding Match...</h2>
+        <p id="queue-status">Joining queue...</p>
+        <button id="cancel-matchmake-btn">Cancel</button>
+    </div>
+
+    <!-- 🎮 Game Screen -->
+    <div id="game-screen" class="screen">
+        <div class="game-header">
+            <h2 id="game-id">Game ID:</h2>
+            <p id="turn-indicator">Waiting...</p>
+        </div>
+
+        <div class="players">
+            <div id="player-x" class="player-card">
+                <span class="role">X</span>
+                <span class="name">Waiting...</span>
+            </div>
+            <div id="player-o" class="player-card">
+                <span class="role">O</span>
+                <span class="name">Waiting...</span>
+            </div>
+        </div>
+
+        <div class="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <div class="game-actions">
+            <button id="resign-btn">Resign</button>
+            <button id="new-game-btn">Main Menu</button>
+        </div>
+    </div>
+
+    <!-- 🏆 Leaderboard Screen -->
+    <div id="leaderboard-screen" class="screen">
+        <h2>Leaderboard</h2>
+        <div id="leaderboard-list" class="leaderboard-list"></div>
+        <button id="back-from-leaderboard">Back</button>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
