@@ -1,14 +1,28 @@
 package main
 
 import (
+	"flag"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/gorilla/mux"
 	"github.com/praneethshetty626/tictactoe/pkg"
 )
 
 func main() {
+	// Command line flags
+	var (
+		port   = flag.String("port", "8080", "Port to run the server on")
+		webDir = flag.String("web", "./web", "Path to web directory containing static files")
+		addr   = flag.String("addr", "", "Address to bind to (default: all interfaces)")
+	)
+	flag.Parse()
+
+	// Get port from environment variable if set (useful for cloud deployments)
+	if envPort := os.Getenv("PORT"); envPort != "" {
+		*port = envPort
+	}
 
 	srv := pkg.NewServer()
 	r := mux.NewRouter()
@@ -23,11 +37,12 @@ func main() {
 	// Websocket endpoint
 	r.HandleFunc("/ws", srv.HandleWS)
 
-	// Serve static files from web directory
-	r.PathPrefix("/").Handler(http.FileServer(http.Dir("./")))
+	// Serve static files from specified web directory
+	r.PathPrefix("/").Handler(http.FileServer(http.Dir(*webDir)))
 
-	addr := ":8080"
-	log.Printf("server listening on %s", addr)
-	log.Printf("web interface available at http://localhost%s", addr)
-	log.Fatal(http.ListenAndServe(addr, r))
+	bindAddr := *addr + ":" + *port
+	log.Printf("server listening on %s", bindAddr)
+	log.Printf("serving static files from: %s", *webDir)
+	log.Printf("web interface available at http://localhost:%s", *port)
+	log.Fatal(http.ListenAndServe(bindAddr, r))
 }

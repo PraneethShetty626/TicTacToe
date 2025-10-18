@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: tictactoe-server
+    runtime: go
+    buildCommand: go build -o tictactoe cmd/main.go
+    startCommand: ./tictactoe
+    plan: free
